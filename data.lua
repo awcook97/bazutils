@@ -1,9 +1,7 @@
 ---@type Mq
 local mq = require('mq')
 local fs = require('bazutils.lib.easyfs')
-local logger = require('bazutils.lib.logger')
-
-local MODULE_NAME = 'BazUtils'
+local logger = require('bazutils.lib.lwlogger')
 
 local data = {}
 
@@ -26,7 +24,7 @@ function data.load()
         return loaded
     end
 
-    logger.Warn(MODULE_NAME, 'Failed to load tracking data')
+    logger.Warn('Failed to load tracking data')
     return { Items = {} }
 end
 

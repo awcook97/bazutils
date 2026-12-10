@@ -1,7 +1,5 @@
 local mq = require('mq')
-local logger = require('bazutils.lib.logger')
-
-local MODULE_NAME = 'BazUtils'
+local logger = require('bazutils.lib.lwlogger')
 
 local Binds = {}
 
@@ -46,7 +44,7 @@ local function showHelp(showFlags)
         }
     end
     for _, l in ipairs(lines) do
-        logger.Info(MODULE_NAME, l)
+        logger.Info(l)
     end
 end
 
@@ -105,7 +103,7 @@ function Binds.setup(bazaar)
         -----------------------------------------------------------------
         if opts.runQuery then
             if not opts.itemName then
-                logger.Error(MODULE_NAME, 'Usage: /bzz --runquery "ItemName"')
+                logger.Error('Usage: /bzz --runquery "ItemName"')
                 return
             end
             bazaar:runQuery(opts.itemName)
@@ -114,7 +112,7 @@ function Binds.setup(bazaar)
 
         if opts.removeQuery then
             if not opts.itemName then
-                logger.Error(MODULE_NAME, 'Usage: /bzz --removequery "ItemName"')
+                logger.Error('Usage: /bzz --removequery "ItemName"')
                 return
             end
             bazaar:removeQuery(opts.itemName)
@@ -154,13 +152,13 @@ function Binds.setup(bazaar)
         if bazaar:search(opts.itemName, opts.filters) then
             local results = bazaar:getResults()
             for _, r in ipairs(results) do
-                logger.Info(MODULE_NAME, '  %s | Qty: %d | %dp %dg %ds %dc | %s',
+                logger.Info('  %s | Qty: %d | %dp %dg %ds %dc | %s',
                     r.name, r.quantity, r.platinum, r.gold, r.silver, r.copper, r.trader)
             end
         end
     end)
 
-    logger.Info(MODULE_NAME, '/bzz registered — type /bzz --help for usage')
+    logger.Info('/bzz registered — type /bzz --help for usage')
 end
 
 function Binds.teardown()

@@ -1,8 +1,6 @@
 local mq = require('mq')
-local logger = require('bazutils.lib.logger')
+local logger = require('bazutils.lib.lwlogger')
 local data = require('bazutils.data')
-
-local MODULE_NAME = 'BazUtils'
 
 ---------------------------------------------------------------------------
 -- Constants
@@ -127,7 +125,7 @@ function Bazaar:openWindow()
         mq.delay(3000, function() return self:isOpen() end)
     end
     if not self:isOpen() then
-        logger.Error(MODULE_NAME, 'Could not open Bazaar window')
+        logger.Error('Could not open Bazaar window')
         return false
     end
     return true
@@ -154,7 +152,7 @@ function Bazaar:selectCombo(childName, value)
         return true
     end
 
-    logger.Warn(MODULE_NAME, 'Value "%s" not found in %s', value, childName)
+    logger.Warn('Value "%s" not found in %s', value, childName)
     return false
 end
 
@@ -226,7 +224,7 @@ function Bazaar:search(itemName, filters)
     mq.delay(1000) -- extra settle time
 
     local count = self:wnd().Child(C.BZR_ITEM_LIST).Items() or 0
-    logger.Info(MODULE_NAME, 'Search returned %d result(s)', count)
+    logger.Info('Search returned %d result(s)', count)
     return true
 end
 
@@ -240,7 +238,7 @@ end
 ---@return number
 local function readNum(list, row, col)
     local raw = list.List(row, col)() or '0'
-    logger.Trace('BazaarUtility', "Row: %d, Col: %d, Raw:%s.", row, col, raw)
+    logger.Trace("Row: %d, Col: %d, Raw:%s.", row, col, raw)
     return tonumber(raw:gsub(',', ''), 10) or 0
 end
 
@@ -305,7 +303,7 @@ function Bazaar:buyItem(row, wantQty)
     local list = self:wnd().Child(C.BZR_ITEM_LIST)
     list.Select(row)
     mq.delay(500)
-    self:wnd().Child(C.BZR_BUY_BTN).LeftMouseUp()
+    list.List(row, 9).LeftMouseUp()
     attempts = attempts + 1
     -- Stackable items show QuantityWnd; non-stackable go straight to ConfirmWnd
     mq.delay(3000, function()
@@ -337,7 +335,7 @@ function Bazaar:buyItem(row, wantQty)
         mq.delay(2000)
     else
         if attempts < 3 then goto retry end
-        logger.Warn(MODULE_NAME, 'Confirmation window did not appear')
+        logger.Warn('Confirmation window did not appear')
         purchased = 0
     end
 
@@ -370,7 +368,7 @@ function Bazaar:buyFromResults(itemName, maxPlat, maxCount, looseMatch)
         for _, item in ipairs(results) do
             if nameMatches(item.name) and item.totalPlat <= maxPlat then
                 local wantQty = math.min(maxCount - totalBought, item.quantity)
-                logger.Info(MODULE_NAME, 'Buying %d of "%s" from %s for %.1f plat (available %d)',
+                logger.Info('Buying %d of "%s" from %s for %.1f plat (available %d)',
                     wantQty, item.name, item.trader, item.totalPlat, item.quantity)
                 local got = self:buyItem(item.row, wantQty)
                 if got > 0 then
@@ -385,9 +383,9 @@ function Bazaar:buyFromResults(itemName, maxPlat, maxCount, looseMatch)
     end
 
     if totalBought > 0 then
-        logger.Info(MODULE_NAME, 'Purchased %d of "%s" under %d plat', totalBought, itemName, maxPlat)
+        logger.Info('Purchased %d of "%s" under %d plat', totalBought, itemName, maxPlat)
     else
-        logger.Info(MODULE_NAME, 'No "%s" found at or below %d plat', itemName, maxPlat)
+        logger.Info('No "%s" found at or below %d plat', itemName, maxPlat)
     end
     return totalBought
 end
@@ -443,7 +441,7 @@ function Bazaar:recordResults(itemName, results, queryDef)
     }
 
     data.save(self.tracking)
-    logger.Info(MODULE_NAME, 'Recorded %d seller(s) for "%s"', #sellers, itemName)
+    logger.Info('Recorded %d seller(s) for "%s"', #sellers, itemName)
 end
 
 --- Save a query for price tracking (and optional recurring auto-buy).
@@ -481,7 +479,7 @@ function Bazaar:saveQuery(itemName, filters, buyIfLessThan, buyAllIfLessThan, lo
     end
 
     self.timers[itemName] = os.time()
-    logger.Info(MODULE_NAME, 'Saved query for "%s"', itemName)
+    logger.Info('Saved query for "%s"', itemName)
 end
 
 ---@param itemName string
@@ -491,10 +489,10 @@ function Bazaar:removeQuery(itemName)
         self.tracking.Items[itemName] = nil
         self.timers[itemName] = nil
         data.save(self.tracking)
-        logger.Info(MODULE_NAME, 'Removed query for "%s"', itemName)
+        logger.Info('Removed query for "%s"', itemName)
         return true
     end
-    logger.Warn(MODULE_NAME, 'No saved query for "%s"', itemName)
+    logger.Warn('No saved query for "%s"', itemName)
     return false
 end
 
@@ -511,10 +509,10 @@ function Bazaar:listQueries()
         if q.buyIfLessThan    then line = line .. string.format(' | buyIfLessThan=%d',    q.buyIfLessThan)    end
         if q.buyAllIfLessThan then line = line .. string.format(' | buyAllIfLessThan=%d', q.buyAllIfLessThan) end
 
-        logger.Info(MODULE_NAME, line)
+        logger.Info(line)
     end
     if count == 0 then
-        logger.Info(MODULE_NAME, 'No saved queries')
+        logger.Info('No saved queries')
     end
 end
 
@@ -523,7 +521,7 @@ end
 function Bazaar:runQuery(itemName)
     local entry = self.tracking.Items[itemName]
     if not entry or not entry.LastSeen or not entry.LastSeen.query then
-        logger.Warn(MODULE_NAME, 'No saved query for "%s"', itemName)
+        logger.Warn('No saved query for "%s"', itemName)
         return false
     end
 
@@ -546,11 +544,11 @@ function Bazaar:runAllQueries()
     local count = 0
     for itemName in pairs(self.tracking.Items) do
         count = count + 1
-        logger.Info(MODULE_NAME, 'Running query: "%s"', itemName)
+        logger.Info('Running query: "%s"', itemName)
         self:runQuery(itemName)
     end
     if count == 0 then
-        logger.Info(MODULE_NAME, 'No saved queries to run')
+        logger.Info('No saved queries to run')
     end
 end
 
@@ -563,7 +561,7 @@ function Bazaar:runDueQueries()
         if q and (q.buyIfLessThan or q.buyAllIfLessThan) then
             local last = self.timers[itemName] or 0
             if now - last >= C.QUERY_INTERVAL then
-                logger.Info(MODULE_NAME, 'Scheduled query: "%s"', itemName)
+                logger.Info('Scheduled query: "%s"', itemName)
                 self:runQuery(itemName)
             end
         end
@@ -587,7 +585,7 @@ end
 
 function Bazaar:reloadTracking()
     self.tracking = data.load()
-    logger.Info(MODULE_NAME, 'Reloaded tracking data from disk')
+    logger.Info('Reloaded tracking data from disk')
 end
 
 Bazaar.Constants = C
