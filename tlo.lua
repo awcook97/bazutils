@@ -1,8 +1,6 @@
 ---@type Mq
 local mq = require('mq')
-local logger = require('lib.lawlgames.lg-logger')
-
-local MODULE_NAME = 'BazUtils'
+local logger = require('bazutils.lib.lwlogger')
 
 local tlo = {}
 
@@ -16,7 +14,6 @@ local bazInstance = nil
 -- ${BazUtils.QueryCount}
 ---------------------------------------------------------------------------
 
----@diagnostic disable: return-type-mismatch, redundant-parameter
 local BazUtilsItemType = mq.DataType.new('BazUtilsItem', {
     Members = {
         LastSeen = function(_, item)
@@ -76,7 +73,7 @@ local BazUtilsType = mq.DataType.new('BazUtils', {
                 if not d:search(itemName, {}) then return end
                 local results = d:getResults()
                 for _, r in ipairs(results) do
-                    logger.Info(MODULE_NAME, '  %s | Qty: %d | %dp %dg %ds %dc | %s',
+                    logger.Info('  %s | Qty: %d | %dp %dg %ds %dc | %s',
                         r.name, r.quantity, r.platinum, r.gold, r.silver, r.copper, r.trader)
                 end
             end)
@@ -185,7 +182,7 @@ function tlo.register(bazaar)
     mq.AddTopLevelObject('BazUtils', function(_)
         return BazUtilsType, bazInstance
     end)
-    logger.Info(MODULE_NAME, 'Registered ${BazUtils} TLO')
+    logger.Info('Registered ${BazUtils} TLO')
 end
 
 --- Unregister the TLO (call on script exit).

@@ -116,6 +116,67 @@ ${BazUtils.BuyAllIfLessThan[100|Cloth Cap]}
 ${BazUtils.SaveQueryBuyAll[100|Cloth Cap]}
 ```
 
+### Example: price-check your Trade Satchels
+
+Save as `lua/satchelcheck.lua` and run `/lua run satchelcheck` on your trader while BazUtils is running. It saves a query for every unique item in your Trade Satchels, one at a time, then prints what it found.
+
+```lua
+local mq = require('mq')
+
+local SATCHEL_NAME = 'Trade Satchel'
+
+---Collect the unique names of every item inside the Trade Satchels.
+---@return string[]
+local function satchelItemNames()
+    local seen, names = {}, {}
+    for packSlot = 1, 12 do
+        local pack = mq.TLO.Me.Inventory('pack' .. packSlot)
+        if (pack.Name() or ''):find(SATCHEL_NAME, 1, true) then
+            for bagSlot = 1, pack.Container() or 0 do
+                local name = pack.Item(bagSlot).Name()
+                if name and not seen[name] then
+                    seen[name] = true
+                    names[#names + 1] = name
+                end
+            end
+        end
+    end
+    return names
+end
+
+---Save a query for one item and wait until BazUtils has recorded it.
+---@param name string
+local function saveQueryAndWait(name)
+    local before = mq.TLO.BazUtils.Item(name).LastSeen()
+    mq.TLO.BazUtils.SaveQuery(name)
+    while mq.TLO.BazUtils() and mq.TLO.BazUtils.Item(name).LastSeen() == before do
+        mq.delay(1000)
+    end
+end
+
+if not mq.TLO.BazUtils() then
+    print('BazUtils is not running: /lua run bazutils first')
+    return
+end
+
+local names = satchelItemNames()
+for i, name in ipairs(names) do
+    printf('[%d/%d] Searching "%s"...', i, #names, name)
+    saveQueryAndWait(name)
+    if not mq.TLO.BazUtils() then
+        print('BazUtils stopped, aborting')
+        return
+    end
+end
+
+table.sort(names)
+print('--- Satchel price check ---')
+for _, name in ipairs(names) do
+    local item = mq.TLO.BazUtils.Item(name)
+    printf('%s: %d seller(s), cheapest %dpp', name, item.Sellers(), item.CheapestPlat())
+end
+```
+
 ## Persistence
 
 Tracking data is saved per-server to:
@@ -126,5 +187,4 @@ Tracking data is saved per-server to:
 
 ## Dependencies
 
-- [`lg-logger`](https://github.com/lawlgames/lg-logger) (`lib.lawlgames.lg-logger`)
-- [`lg-fs`](https://github.com/lawlgames/lg-fs) (`lib.lawlgames.lg-fs`)
+All should be included.

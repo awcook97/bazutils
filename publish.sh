@@ -16,8 +16,13 @@ cp -r . "$TMPDIR"
 FILES=(BazaarUtility.lua data.lua init.lua binds.lua tlo.lua)
 for f in "${FILES[@]}"; do
     sed -i \
-        -e "s|require('lib.lawlgames.lg-logger')|require('bazutils.lib.logger')|g" \
         -e "s|require('lib.lawlgames.lg-fs')()|require('bazutils.lib.easyfs')|g" \
+        -e "s|logger.SetLevel('TRACE')|logger.SetLevel('INFO')|" \
+        -e "s|logger.SetColors(.*)|logger.SetColors(true)|" \
+        -e "s|logger.SetIncludeTime('milliseconds')|logger.SetIncludeTime('seconds')|" \
+        -e "s|logger.SetIncludeCharacter('Server.Character.Zone')|logger.SetIncludeCharacter('Server.Character')|" \
+        -e "s|logger.SetIncludeSource('full')|logger.SetIncludeSource('trace')|" \
+        -e "s|logger.SetOutputFile(true)|logger.SetOutputFile(false)|" \
         "$TMPDIR/$f"
 done
 
@@ -25,7 +30,7 @@ git stash
 git checkout main
 mkdir -p lib
 cp "$TMPDIR"/*.lua .
-cp "$TMPDIR"/lib/* lib/
+cp -r "$TMPDIR"/lib/* lib/
 cp "$TMPDIR"/README.md .
 git add -A
 git commit -m "release: sync from dev"
